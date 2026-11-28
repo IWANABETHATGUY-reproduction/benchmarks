@@ -1,0 +1,69 @@
+import { useState, useMemo, useCallback, type ReactNode } from 'react';
+import { Status, classNames, assertNever, type BaseProps, type Maybe } from '../types';
+
+
+interface Item2500<T extends object = Record<string, unknown>> {
+  key: string;
+  value: number;
+  meta?: Maybe<T>;
+}
+
+enum Mode2500 { Compact, Expanded, Hidden }
+
+export interface Component2500Props extends BaseProps {
+  label?: string;
+  initialMode?: Mode2500;
+  children?: ReactNode;
+}
+
+function computeItems2500(seed: number, size: number): Item2500[] {
+  const items: Item2500[] = [];
+  for (let i = 0; i < size; i++) {
+    items.push({ key: `item-${seed}-${i}`, value: (seed * 31 + i * 436) % 997 });
+  }
+  return items;
+}
+
+function statusLabel(status: Status): string {
+  switch (status) {
+    case Status.Idle: return 'Idle';
+    case Status.Loading: return 'Loading…';
+    case Status.Ready: return 'Ready';
+    case Status.Error: return 'Error';
+    default: return assertNever(status);
+  }
+}
+
+export function Component2500({ id, depth, className, onSelect, label = 'Component 2500', initialMode = Mode2500.Compact }: Component2500Props) {
+  const [mode, setMode] = useState<Mode2500>(initialMode);
+  const [status, setStatus] = useState<Status>(Status.Idle);
+  const items = useMemo(() => computeItems2500(436, depth + 3), [depth]);
+  const total = useMemo(() => items.reduce((sum, item) => sum + item.value, 0), [items]);
+
+  const toggle = useCallback(() => {
+    setMode((m) => (m === Mode2500.Compact ? Mode2500.Expanded : Mode2500.Compact));
+    setStatus(Status.Ready);
+    onSelect?.(id);
+  }, [id, onSelect]);
+
+  if (mode === Mode2500.Hidden) return null;
+
+  return (
+    <section className={classNames('component-2500', className, mode === Mode2500.Expanded && 'expanded')} data-depth={depth}>
+      <header onClick={toggle}>
+        <h3>{label}</h3>
+        <span className="status">{statusLabel(status)} · {total}</span>
+      </header>
+      {mode === Mode2500.Expanded && (
+        <ul>
+          {items.map((item) => (
+            <li key={item.key}>{item.key}: {item.value.toFixed(2)}</li>
+          ))}
+        </ul>
+      )}
+      <div className="children">
+
+      </div>
+    </section>
+  );
+}
