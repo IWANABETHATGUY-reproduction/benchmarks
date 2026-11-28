@@ -40,7 +40,7 @@ build-parcel3:
 
 build-parcel3-local:
 	rm -rf $(OUT)/parcel3
-	time ~/dev/parcel/target/debug/parcel build $(ENTRIES) --dist-dir $(OUT)/parcel3
+	time ~/dev/parcel/target/release/parcel build $(ENTRIES) --dist-dir $(OUT)/parcel3
 	du -h $(OUT)/parcel3/*.js
 
 build-esbuild:

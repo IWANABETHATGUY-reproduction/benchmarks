@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="556" viewBox="0 0 720 556" role="img" aria-label="code-splitting" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<style>
+  .surface { fill: #ffffff; }
+  .title { fill: #191919; font-size: 16px; font-weight: 600; }
+  .heading { fill: #191919; font-size: 13px; font-weight: 600; }
+  .label { fill: #191919; font-size: 12px; }
+  .secondary { fill: #666666; font-size: 12px; }
+  .value { fill: #191919; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .bar { fill: #257de0; }
+  .axis { stroke: #c2c2c2; stroke-width: 1; }
+  @media (prefers-color-scheme: dark) {
+    .surface { fill: #191919; }
+    .title, .heading, .label, .value { fill: #efefef; }
+    .secondary { fill: #9c9c9c; }
+    .bar { fill: #338ced; }
+    .axis { stroke: #474747; }
+  }
+</style>
+<rect class="surface" width="720" height="556"/>
+<text class="title" x="24" y="38">code-splitting</text>
+<text class="secondary" x="24" y="58">2,261 modules · Lower is better</text>
+<text class="heading" x="24" y="98">Build time</text>
+<g>
+<title>parcel3: 165 ms ± 2 ms</title>
+<text class="label" x="80" y="129" text-anchor="end">parcel3</text>
+<path class="bar" d="M90,117h214.91a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-214.91z"/>
+<text class="value" x="316.91" y="129">165 ms</text>
+</g>
+<g>
+<title>rolldown: 352 ms ± 13 ms</title>
+<text class="label" x="80" y="155" text-anchor="end">rolldown</text>
+<path class="bar" d="M90,143h463a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-463z"/>
+<text class="value" x="565" y="155">352 ms</text>
+</g>
+<g>
+<title>rspack: 370 ms ± 4 ms</title>
+<text class="label" x="80" y="181" text-anchor="end">rspack</text>
+<path class="bar" d="M90,169h486.99a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-486.99z"/>
+<text class="value" x="588.99" y="181">370 ms</text>
+</g>
+<g>
+<title>esbuild: 419 ms ± 198 ms</title>
+<text class="label" x="80" y="207" text-anchor="end">esbuild</text>
+<path class="bar" d="M90,195h552a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-552z"/>
+<text class="value" x="654" y="207">419 ms</text>
+</g>
+<line class="axis" x1="90" y1="112" x2="90" y2="216"/>
+<text class="heading" x="24" y="256">Peak memory usage</text>
+<g>
+<title>parcel3: 295.97 MB</title>
+<text class="label" x="80" y="287" text-anchor="end">parcel3</text>
+<path class="bar" d="M90,275h257.55a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-257.55z"/>
+<text class="value" x="359.55" y="287">295.97 MB</text>
+</g>
+<g>
+<title>rolldown: 605.42 MB</title>
+<text class="label" x="80" y="313" text-anchor="end">rolldown</text>
+<path class="bar" d="M90,301h531a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-531z"/>
+<text class="value" x="633" y="313">605.42 MB</text>
+</g>
+<g>
+<title>rspack: 490.90 MB</title>
+<text class="label" x="80" y="339" text-anchor="end">rspack</text>
+<path class="bar" d="M90,327h429.81a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-429.81z"/>
+<text class="value" x="531.81" y="339">490.90 MB</text>
+</g>
+<g>
+<title>esbuild: 385.00 MB</title>
+<text class="label" x="80" y="365" text-anchor="end">esbuild</text>
+<path class="bar" d="M90,353h336.22a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-336.22z"/>
+<text class="value" x="438.22" y="365">385.00 MB</text>
+</g>
+<line class="axis" x1="90" y1="270" x2="90" y2="374"/>
+<text class="heading" x="24" y="414">Bundle size (brotli)</text>
+<g>
+<title>parcel3: 2.53 MB</title>
+<text class="label" x="80" y="445" text-anchor="end">parcel3</text>
+<path class="bar" d="M90,433h545a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-545z"/>
+<text class="value" x="647" y="445">2.53 MB</text>
+</g>
+<g>
+<title>rolldown: 1.06 MB</title>
+<text class="label" x="80" y="471" text-anchor="end">rolldown</text>
+<path class="bar" d="M90,459h225.58a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-225.58z"/>
+<text class="value" x="327.58" y="471">1.06 MB</text>
+</g>
+<g>
+<title>rspack: 1.39 MB</title>
+<text class="label" x="80" y="497" text-anchor="end">rspack</text>
+<path class="bar" d="M90,485h298.25a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-298.25z"/>
+<text class="value" x="400.25" y="497">1.39 MB</text>
+</g>
+<g>
+<title>esbuild: 1.10 MB</title>
+<text class="label" x="80" y="523" text-anchor="end">esbuild</text>
+<path class="bar" d="M90,511h234.13a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-234.13z"/>
+<text class="value" x="336.13" y="523">1.10 MB</text>
+</g>
+<line class="axis" x1="90" y1="428" x2="90" y2="532"/>
+</svg>

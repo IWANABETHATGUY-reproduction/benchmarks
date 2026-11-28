@@ -41,7 +41,7 @@ const BENCHES = [
   'rome',
 ];
 
-const PARCEL = process.env.PARCEL || path.join(os.homedir(), 'dev/parcel/target/release/parcel');
+const PARCEL = process.env.PARCEL || bin('parcel');
 
 // Each tool returns the command for one bench. Rolldown and Rspack read the
 // bench from the BENCH env var via bench.config.mjs.
