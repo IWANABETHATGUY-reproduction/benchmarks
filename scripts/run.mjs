@@ -72,9 +72,12 @@ const tools = opts.tool ?? Object.keys(TOOLS);
 const warmup = Math.max(0, Number(opts.warmup));
 for (const t of tools) if (!TOOLS[t]) fail(`Unknown tool "${t}". Available: ${Object.keys(TOOLS).join(', ')}`);
 for (const b of benches) {
-  if (!fs.existsSync(path.join(root, 'benches', b, 'bench.json'))) {
-    fail(`Missing benches/${b}/bench.json${BENCHES.includes(b) ? ' (run `make generate`?)' : ''}`);
+  const benchJson = path.join(root, 'benches', b, 'bench.json');
+  // Synthetic benches aren't committed; generate them on first use.
+  if (!fs.existsSync(benchJson)) {
+    spawnSync(process.execPath, [path.join(root, 'scripts', 'generate.mjs'), b], { stdio: ['ignore', 'inherit', 'ignore'] });
   }
+  if (!fs.existsSync(benchJson)) fail(`Missing benches/${b}/bench.json`);
 }
 if (spawnSync('hyperfine', ['--version']).error) {
   fail('hyperfine is not installed: https://github.com/sharkdp/hyperfine (macOS: brew install hyperfine)');
