@@ -1,45 +1,59 @@
 # Usage:
-#   make bench [BENCH=three]   run every tool on one benchmark
-#   make bench-all             run every tool on every benchmark
+#   make bench [BENCH=three]   benchmark every tool on one benchmark (hyperfine)
+#   make bench-all             benchmark every tool on every benchmark
+#   make chart [BENCH=three]   benchmark one benchmark and write charts/<bench>.svg
+#   make chart-all             benchmark everything and write a chart per benchmark
+#   make build-<tool>          single timed build of one tool, e.g. make build-esbuild BENCH=rome
 #   make generate              (re)generate the synthetic benchmarks
+# Pass extra runner options with ARGS, e.g. make bench ARGS="--warmup 3 --tool parcel3".
 BENCH ?= three
 export BENCH
+ARGS ?=
 
-BENCHES := three react-tsx many-modules barrel code-splitting
 ENTRIES = $(shell node -p "require('./benches/$(BENCH)/bench.json').entries.map(e => 'benches/$(BENCH)/' + e).join(' ')")
+PLATFORM = $(shell node -p "require('./benches/$(BENCH)/bench.json').platform || 'browser'")
 OUT := dist/$(BENCH)
 
-.PHONY: bench bench-all generate bench-parcel3 bench-esbuild bench-rolldown bench-rspack clean
+.PHONY: bench bench-all chart chart-all generate build build-parcel3 build-parcel3-local build-esbuild build-rolldown build-rspack clean
 
-bench: bench-parcel3 bench-esbuild bench-rolldown bench-rspack
+bench:
+	node scripts/run.mjs --bench $(BENCH) $(ARGS)
 
 bench-all:
-	@for b in $(BENCHES); do echo "=== $$b ==="; $(MAKE) --no-print-directory bench BENCH=$$b || exit 1; done
+	node scripts/run.mjs $(ARGS)
+
+chart:
+	node scripts/run.mjs --bench $(BENCH) --chart charts $(ARGS)
+
+chart-all:
+	node scripts/run.mjs --chart charts $(ARGS)
+
+build: build-parcel3 build-esbuild build-rolldown build-rspack
 
 generate:
 	node scripts/generate.mjs
 
-bench-parcel3:
+build-parcel3:
 	rm -rf $(OUT)/parcel3
 	time ./node_modules/.bin/parcel build $(ENTRIES) --dist-dir $(OUT)/parcel3
 	du -h $(OUT)/parcel3/*.js
 
-bench-parcel3-local:
+build-parcel3-local:
 	rm -rf $(OUT)/parcel3
 	time ~/dev/parcel/target/debug/parcel build $(ENTRIES) --dist-dir $(OUT)/parcel3
 	du -h $(OUT)/parcel3/*.js
 
-bench-esbuild:
+build-esbuild:
 	rm -rf $(OUT)/esbuild
-	time ./node_modules/.bin/esbuild $(ENTRIES) --bundle --minify --sourcemap --platform=browser \
+	time ./node_modules/.bin/esbuild $(ENTRIES) --bundle --minify --sourcemap --platform=$(PLATFORM) \
 		--format=esm --splitting --jsx=automatic --outdir=$(OUT)/esbuild
 	du -h $(OUT)/esbuild/*.js
 
-bench-rolldown:
+build-rolldown:
 	time ./node_modules/.bin/rolldown -c rolldown.config.mjs
 	du -h $(OUT)/rolldown/*.js
 
-bench-rspack:
+build-rspack:
 	time ./node_modules/.bin/rspack build -c rspack.config.mjs
 	du -h $(OUT)/rspack/*.js
 

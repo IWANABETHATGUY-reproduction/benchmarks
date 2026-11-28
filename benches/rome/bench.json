@@ -1,0 +1,6 @@
+{
+  "entries": ["src/entry.ts"],
+  "platform": "node",
+  "tsconfig": "src/tsconfig.json",
+  "tolerantTypeReexports": true
+}

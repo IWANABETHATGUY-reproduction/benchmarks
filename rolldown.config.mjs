@@ -1,9 +1,13 @@
 import { defineConfig } from 'rolldown';
-import { entries, outDir } from './bench.config.mjs';
+import { config, entries, outDir, platform, tsconfig } from './bench.config.mjs';
 
 export default defineConfig({
   input: entries,
-  platform: 'browser',
+  // Rolldown no longer bundles CSS; leave CSS imports in place.
+  external: [/\.css$/],
+  platform,
+  tsconfig,
+  shimMissingExports: !!config.tolerantTypeReexports,
   checks: { moduleLevelDirective: false },
   transform: {
     define: { 'process.env.NODE_ENV': '"production"' },

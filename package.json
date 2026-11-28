@@ -2,6 +2,8 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@iconify-icons/material-symbols": "^2.0.5",
+    "@iconify/react": "^6.0.2",
     "@mui/icons-material": "^9.5.0",
     "@mui/material": "^9.5.0",
     "@rspack/cli": "^2.3.3",
