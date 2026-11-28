@@ -1,15 +1,31 @@
-import { shared986 } from './src/shared9/shared986.js';
-import { shared758 } from './src/shared7/shared758.js';
-import { shared25 } from './src/shared0/shared25.js';
-import { shared774 } from './src/shared7/shared774.js';
-import { shared708 } from './src/shared7/shared708.js';
-import { shared936 } from './src/shared9/shared936.js';
-import { shared650 } from './src/shared6/shared650.js';
-import { shared810 } from './src/shared8/shared810.js';
-import { shared329 } from './src/shared3/shared329.js';
-import { shared287 } from './src/shared2/shared287.js';
+import { updateHover266 } from './src/core/m16.js';
+import { expandFeature24 } from './src/core/m2.js';
+import { auditLimit0 } from './src/core/m0.js';
+import { sizeCell8 } from './src/core/m1.js';
+import { optionEdge69 } from './src/core/m4.js';
+import { confirmSlot53 } from './src/core/m3.js';
+import { spanFooter187 } from './src/core/m12.js';
+import { tagFlag130 } from './src/core/m8.js';
+import { itemSlot826 } from './src/common/0/m16.js';
+import { cartCategory631 } from './src/common/0/m0.js';
 
 const routes = {
+  route144: () => import('./src/routes/route144/index.js'),
+  route145: () => import('./src/routes/route145/index.js'),
+  route146: () => import('./src/routes/route146/index.js'),
+  route147: () => import('./src/routes/route147/index.js'),
+  route148: () => import('./src/routes/route148/index.js'),
+  route149: () => import('./src/routes/route149/index.js'),
+  route150: () => import('./src/routes/route150/index.js'),
+  route151: () => import('./src/routes/route151/index.js'),
+  route152: () => import('./src/routes/route152/index.js'),
+  route153: () => import('./src/routes/route153/index.js'),
+  route154: () => import('./src/routes/route154/index.js'),
+  route155: () => import('./src/routes/route155/index.js'),
+  route156: () => import('./src/routes/route156/index.js'),
+  route157: () => import('./src/routes/route157/index.js'),
+  route158: () => import('./src/routes/route158/index.js'),
+  route159: () => import('./src/routes/route159/index.js'),
   route160: () => import('./src/routes/route160/index.js'),
   route161: () => import('./src/routes/route161/index.js'),
   route162: () => import('./src/routes/route162/index.js'),
@@ -30,28 +46,11 @@ const routes = {
   route177: () => import('./src/routes/route177/index.js'),
   route178: () => import('./src/routes/route178/index.js'),
   route179: () => import('./src/routes/route179/index.js'),
-  route180: () => import('./src/routes/route180/index.js'),
-  route181: () => import('./src/routes/route181/index.js'),
-  route182: () => import('./src/routes/route182/index.js'),
-  route183: () => import('./src/routes/route183/index.js'),
-  route184: () => import('./src/routes/route184/index.js'),
-  route185: () => import('./src/routes/route185/index.js'),
-  route186: () => import('./src/routes/route186/index.js'),
-  route187: () => import('./src/routes/route187/index.js'),
-  route188: () => import('./src/routes/route188/index.js'),
-  route189: () => import('./src/routes/route189/index.js'),
-  route190: () => import('./src/routes/route190/index.js'),
-  route191: () => import('./src/routes/route191/index.js'),
-  route192: () => import('./src/routes/route192/index.js'),
-  route193: () => import('./src/routes/route193/index.js'),
-  route194: () => import('./src/routes/route194/index.js'),
-  route195: () => import('./src/routes/route195/index.js'),
-  route196: () => import('./src/routes/route196/index.js'),
-  route197: () => import('./src/routes/route197/index.js'),
-  route198: () => import('./src/routes/route198/index.js'),
-  route199: () => import('./src/routes/route199/index.js'),
 };
 
-console.log(shared986(1) + shared758(1) + shared25(1) + shared774(1) + shared708(1) + shared936(1) + shared650(1) + shared810(1) + shared329(1) + shared287(1));
-export async function navigate(name) { const mod = await routes[name](); return mod.default(1); }
+console.log(updateHover266(1) + expandFeature24(1) + auditLimit0(1) + sizeCell8(1) + optionEdge69(1) + confirmSlot53(1) + spanFooter187(1) + tagFlag130(1) + itemSlot826(1) + cartCategory631(1));
+export async function navigate(name) {
+  const mod = await routes[name]();
+  return mod.default(1);
+}
 window.navigate = navigate;

@@ -1,13 +1,13 @@
-import { shared453 } from './src/shared4/shared453.js';
-import { shared330 } from './src/shared3/shared330.js';
-import { shared786 } from './src/shared7/shared786.js';
-import { shared120 } from './src/shared1/shared120.js';
-import { shared459 } from './src/shared4/shared459.js';
-import { shared589 } from './src/shared5/shared589.js';
-import { shared172 } from './src/shared1/shared172.js';
-import { shared894 } from './src/shared8/shared894.js';
-import { shared947 } from './src/shared9/shared947.js';
-import { shared445 } from './src/shared4/shared445.js';
+import { auditLimit0 } from './src/core/m0.js';
+import { expandFeature24 } from './src/core/m2.js';
+import { sizeCell8 } from './src/core/m1.js';
+import { priceIndex304 } from './src/core/m18.js';
+import { cursorToken87 } from './src/core/m5.js';
+import { routePosition332 } from './src/core/m20.js';
+import { optionEdge69 } from './src/core/m4.js';
+import { deviceAction238 } from './src/core/m14.js';
+import { cartCategory631 } from './src/common/0/m0.js';
+import { teamFrame689 } from './src/common/0/m8.js';
 
 const routes = {
   route0: () => import('./src/routes/route0/index.js'),
@@ -46,12 +46,11 @@ const routes = {
   route33: () => import('./src/routes/route33/index.js'),
   route34: () => import('./src/routes/route34/index.js'),
   route35: () => import('./src/routes/route35/index.js'),
-  route36: () => import('./src/routes/route36/index.js'),
-  route37: () => import('./src/routes/route37/index.js'),
-  route38: () => import('./src/routes/route38/index.js'),
-  route39: () => import('./src/routes/route39/index.js'),
 };
 
-console.log(shared453(1) + shared330(1) + shared786(1) + shared120(1) + shared459(1) + shared589(1) + shared172(1) + shared894(1) + shared947(1) + shared445(1));
-export async function navigate(name) { const mod = await routes[name](); return mod.default(1); }
+console.log(auditLimit0(1) + expandFeature24(1) + sizeCell8(1) + priceIndex304(1) + cursorToken87(1) + routePosition332(1) + optionEdge69(1) + deviceAction238(1) + cartCategory631(1) + teamFrame689(1));
+export async function navigate(name) {
+  const mod = await routes[name]();
+  return mod.default(1);
+}
 window.navigate = navigate;

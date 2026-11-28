@@ -31,9 +31,6 @@ function writeBench(name, config, files) {
   console.log(`${name}: ${files.size} files`);
 }
 
-// Spread modules across nested directories, 100 per folder.
-const modPath = (prefix, i, ext) => `src/${prefix}${Math.floor(i / 100)}/${prefix}${i}${ext}`;
-
 function relImport(from, to) {
   let rel = path.posix.relative(path.posix.dirname(from), to);
   if (!rel.startsWith('.')) rel = './' + rel;
@@ -41,240 +38,323 @@ function relImport(from, to) {
 }
 
 // ---------------------------------------------------------------------------
-// react-tsx: a large React + TypeScript app. Each component is a .tsx file
-// with interfaces, enums, generics, hooks and JSX, rendering a few children.
-// Exercises TS stripping + JSX transform, which three.js doesn't.
-function reactTsx(count = 5000) {
-  const random = rng(1);
-  const files = new Map();
-  const strip = (p) => p.replace(/\.tsx?$/, ''); // TS-style extensionless imports
-  const typesPath = 'src/types.ts';
+// Random but plausible-looking code. Modules made by stamping out one template
+// have uniform sizes and compress unrealistically well; this varies identifiers,
+// strings, statement shapes and module sizes instead.
 
-  files.set(
-    typesPath,
-    `export enum Status { Idle = 'idle', Loading = 'loading', Ready = 'ready', Error = 'error' }
+const WORDS = (
+  'account action active address amount anchor apply asset audit badge balance banner batch billing block ' +
+  'border bound branch buffer button cache calendar cancel caption card cart category cell channel chart check ' +
+  'child city client close cluster code collapse color column comment commit config confirm contact content ' +
+  'context count cursor customer dashboard data date debounce delete delta detail device dialog digest display ' +
+  'document domain draft drawer edge editor email entry error event expand export feature field file filter flag ' +
+  'focus folder footer format frame group handle header height hidden history hover icon image index input ' +
+  'invoice issue item label layout limit link list loader locale lookup margin marker media member menu merge ' +
+  'message metric mode modal model month notice number offset option order owner padding page panel param parent ' +
+  'path payment pending period picker pixel plan point policy popup position preview price primary profile ' +
+  'progress project query queue quota range rate record region report request result review role route row rule ' +
+  'sample scale schedule scope score screen search section select series session setting shadow share sheet shift ' +
+  'size slot sort source span status step store stream style summary support tab table tag target task team ' +
+  'template theme thread ticket timer title toggle token tooltip total track trend update upload user value vendor ' +
+  'version view visible width window workspace zone'
+).split(' ');
 
-export interface BaseProps {
-  id: string;
-  depth: number;
-  className?: string;
-  onSelect?: (id: string) => void;
-}
+function codeGen(random) {
+  const pick = (arr) => arr[Math.floor(random() * arr.length)];
+  const int = (lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
+  const cap = (w) => w[0].toUpperCase() + w.slice(1);
+  const phrase = (lo, hi) => Array.from({ length: int(lo, hi) }, () => pick(WORDS)).join(' ');
+  let uid = 0;
+  const local = () => `${pick(WORDS)}${cap(pick(WORDS))}${uid++}`;
 
-export type Maybe<T> = T | null | undefined;
+  // Standard normal via Box-Muller, for log-normal module sizes.
+  const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+  const logNormal = (median, sigma, max) => Math.min(max, Math.max(1, Math.round(median * Math.exp(sigma * normal()))));
 
-export function assertNever(x: never): never {
-  throw new Error('Unexpected value: ' + x);
-}
+  // Each statement folds a value into `acc`, so minifiers can't drop it as dead code.
+  // Divisors are always non-zero constants so the result is never NaN.
+  const statements = [
+    () => {
+      const v = local();
+      return `const ${v} = (x * ${int(3, 97)} + ${int(0, 999)}) % ${int(11, 499)};\n  acc += ${v} > ${int(5, 200)} ? ${v} - ${int(1, 50)} : ${v};`;
+    },
+    () => {
+      const v = local();
+      return (
+        `const ${v} = { title: '${phrase(2, 6)}', ${pick(WORDS)}: '${pick(WORDS)}', size: ${int(1, 64)}, enabled: ${random() < 0.5} };\n` +
+        `  acc += ${v}.title.length + (${v}.enabled ? ${v}.size : ${int(1, 9)});`
+      );
+    },
+    () => {
+      const v = local();
+      const items = Array.from({ length: int(3, 8) }, () => int(0, 500)).join(', ');
+      return (
+        `const ${v} = [${items}].map((n) => n * x + ${int(1, 9)}).filter((n) => n % ${int(2, 5)} === 0);\n` +
+        `  acc += ${v}.reduce((sum, n) => sum + n, 0) % ${int(100, 9999)};`
+      );
+    },
+    () => `if (acc > ${int(100, 5000)}) {\n    acc -= ${int(50, 999)};\n  } else {\n    acc += '${phrase(1, 4)}'.length;\n  }`,
+    () =>
+      `switch (x % ${int(3, 5)}) {\n    case 0: acc += ${int(1, 99)}; break;\n    case 1: acc -= ${int(1, 99)}; break;\n` +
+      `    default: acc = (acc ^ ${int(1, 255)}) >>> 0;\n  }`,
+    () => {
+      const v = local();
+      return `const ${v} = \`${phrase(1, 5)} \${x} ${phrase(1, 5)}\`;\n  acc += ${v}.length;`;
+    },
+    () => `for (let i = 0; i < ${int(2, 4)}; i++) {\n    acc += (i * ${int(3, 77)} + x) % ${int(7, 31)};\n  }`,
+    () => `try {\n    acc += JSON.parse('{"${pick(WORDS)}": ${int(1, 999)}}').${pick(WORDS)} ?? ${int(1, 9)};\n  } catch {\n    acc -= 1;\n  }`,
+    () => {
+      const v = local();
+      const keys = Array.from({ length: int(2, 5) }, () => `${pick(WORDS)}${cap(pick(WORDS))}`);
+      return (
+        `const ${v} = new Map([${keys.map((k) => `['${k}', ${int(0, 99)}]`).join(', ')}]);\n` +
+        `  acc += (${v}.get('${keys[0]}') ?? 0) + ${v}.size;`
+      );
+    },
+  ];
+  const statement = () => pick(statements)();
 
-export function classNames(...names: Array<Maybe<string | false>>): string {
-  return names.filter(Boolean).join(' ');
-}
-`
-  );
+  function fn(name, count, exported = false) {
+    const body = Array.from({ length: count }, statement).join('\n  ');
+    return `${exported ? 'export ' : ''}function ${name}(x) {\n  let acc = x;\n  ${body}\n  return acc;\n}`;
+  }
 
-  for (let i = 0; i < count; i++) {
-    const file = modPath('c', i, '.tsx');
-    // Tree of components: each renders up to 3 children with higher indices.
-    const children = [];
-    for (let k = 1; k <= 3; k++) {
-      const child = i * 3 + k;
-      if (child < count) children.push(child);
+  // A class whose methods share `count` statements; returns the code and the
+  // method to call. The first method calls the others so all of it is live.
+  function cls(name, count) {
+    const methods = [...new Set(Array.from({ length: int(1, 3) }, () => `${pick(WORDS)}${cap(pick(WORDS))}`))];
+    const per = Math.max(1, Math.round(count / methods.length));
+    const body = (m, i) => {
+      const stmts = Array.from({ length: per }, statement);
+      if (i === 0) stmts.push(...methods.slice(1).map((other) => `acc += this.${other}();`));
+      return `  ${m}() {\n    const x = this.x;\n    let acc = x;\n    ${stmts.join('\n    ')}\n    return acc;\n  }\n`;
+    };
+    return {
+      code: `class ${name} {\n  constructor(x) {\n    this.x = x;\n  }\n${methods.map(body).join('')}}`,
+      method: methods[0],
+    };
+  }
+
+  // A whole module: imports, private helpers (functions and classes), and one
+  // exported function that uses every helper and every import. Imported
+  // bindings are referenced (`.length`) rather than called, so evaluating a
+  // route stays cheap no matter how widely modules are shared.
+  function module({ exportName, imports, statementCount, call }) {
+    const parts = [];
+    const uses = [];
+    let left = statementCount;
+    while (left > 0) {
+      const n = Math.min(left, int(3, 9));
+      left -= n;
+      if (random() < 0.15) {
+        const name = cap(local());
+        const { code, method } = cls(name, n);
+        parts.push(code);
+        uses.push(`new ${name}(x).${method}()`);
+      } else {
+        const name = local();
+        parts.push(fn(name, n));
+        uses.push(`${name}(x)`);
+      }
     }
-    const n = Math.floor(random() * 1000);
-    const imports = children
-      .map((c) => `import { Component${c} } from '${strip(relImport(file, modPath('c', c, '.tsx')))}';`)
-      .join('\n');
-    const childJsx = children
-      .map((c) => `        <Component${c} id={id + '-${c}'} depth={depth + 1} onSelect={onSelect} />`)
-      .join('\n');
-
-    files.set(
-      file,
-      `import { useState, useMemo, useCallback, type ReactNode } from 'react';
-import { Status, classNames, assertNever, type BaseProps, type Maybe } from '${strip(relImport(file, typesPath))}';
-${imports}
-
-interface Item${i}<T extends object = Record<string, unknown>> {
-  key: string;
-  value: number;
-  meta?: Maybe<T>;
-}
-
-enum Mode${i} { Compact, Expanded, Hidden }
-
-export interface Component${i}Props extends BaseProps {
-  label?: string;
-  initialMode?: Mode${i};
-  children?: ReactNode;
-}
-
-function computeItems${i}(seed: number, size: number): Item${i}[] {
-  const items: Item${i}[] = [];
-  for (let i = 0; i < size; i++) {
-    items.push({ key: \`item-\${seed}-\${i}\`, value: (seed * 31 + i * ${n}) % 997 });
-  }
-  return items;
-}
-
-function statusLabel(status: Status): string {
-  switch (status) {
-    case Status.Idle: return 'Idle';
-    case Status.Loading: return 'Loading…';
-    case Status.Ready: return 'Ready';
-    case Status.Error: return 'Error';
-    default: return assertNever(status);
-  }
-}
-
-export function Component${i}({ id, depth, className, onSelect, label = 'Component ${i}', initialMode = Mode${i}.Compact }: Component${i}Props) {
-  const [mode, setMode] = useState<Mode${i}>(initialMode);
-  const [status, setStatus] = useState<Status>(Status.Idle);
-  const items = useMemo(() => computeItems${i}(${n}, depth + 3), [depth]);
-  const total = useMemo(() => items.reduce((sum, item) => sum + item.value, 0), [items]);
-
-  const toggle = useCallback(() => {
-    setMode((m) => (m === Mode${i}.Compact ? Mode${i}.Expanded : Mode${i}.Compact));
-    setStatus(Status.Ready);
-    onSelect?.(id);
-  }, [id, onSelect]);
-
-  if (mode === Mode${i}.Hidden) return null;
-
-  return (
-    <section className={classNames('component-${i}', className, mode === Mode${i}.Expanded && 'expanded')} data-depth={depth}>
-      <header onClick={toggle}>
-        <h3>{label}</h3>
-        <span className="status">{statusLabel(status)} · {total}</span>
-      </header>
-      {mode === Mode${i}.Expanded && (
-        <ul>
-          {items.map((item) => (
-            <li key={item.key}>{item.key}: {item.value.toFixed(2)}</li>
-          ))}
-        </ul>
-      )}
-      <div className="children">
-${childJsx}
-      </div>
-    </section>
-  );
-}
-`
+    const importLines = [];
+    for (const imp of imports) {
+      const names = imp.names.map((n) => (n.alias ? `${n.name} as ${n.alias}` : n.name));
+      importLines.push(`import { ${names.join(', ')} } from '${imp.from}';`);
+      for (const n of imp.names) uses.push(`${n.alias || n.name}.length`);
+    }
+    if (call) uses.push(call);
+    return (
+      (importLines.length ? importLines.join('\n') + '\n\n' : '') +
+      parts.join('\n\n') +
+      `\n\nexport function ${exportName}(x) {\n  return ${uses.join(' +\n    ')};\n}\n`
     );
   }
 
-  files.set(
-    'entry.tsx',
-    `import { createRoot } from 'react-dom/client';
-import { Component0 } from './src/c0/c0';
+  return { pick, int, cap, logNormal, module, local };
+}
 
-createRoot(document.getElementById('root')!).render(
-  <Component0 id="root" depth={0} onSelect={(id: string) => console.log(id)} />
-);
-`
-  );
-
-  writeBench('react-tsx', { entries: ['entry.tsx'] }, files);
+// Picks distinct indices in [0, n), with index i weighted 1/(i+1)^s: a few
+// low indices are used everywhere and most are used rarely, as in real apps.
+function zipf(random, n, s = 1.1) {
+  const cum = [];
+  let total = 0;
+  for (let i = 0; i < n; i++) cum.push((total += 1 / Math.pow(i + 1, s)));
+  const one = () => {
+    const r = random() * total;
+    let lo = 0;
+    let hi = n - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (cum[mid] < r) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  return (k) => {
+    k = Math.min(k, n);
+    const out = new Set();
+    while (out.size < k) out.add(one());
+    return [...out];
+  };
 }
 
 // ---------------------------------------------------------------------------
-// many-modules: a large graph of tiny plain-JS modules. Each module does very
-// little work, so build time is dominated by per-module overhead: resolution,
-// graph construction, scheduling and linking.
-function manyModules(count = 30000) {
-  const random = rng(2);
-  const files = new Map();
-
-  for (let i = 0; i < count; i++) {
-    const file = modPath('m', i, '.js');
-    // Tree edges guarantee every module is reachable from the entry...
-    const deps = new Set();
-    for (let k = 1; k <= 2; k++) {
-      const child = i * 2 + k;
-      if (child < count) deps.add(child);
-    }
-    // ...plus a few random cross edges to deeper modules to form a DAG with sharing.
-    const extra = Math.floor(random() * 3);
-    for (let k = 0; k < extra && i + 1 < count; k++) {
-      deps.add(i + 1 + Math.floor(random() * (count - i - 1)));
-    }
-    const depList = [...deps];
-    files.set(
-      file,
-      depList.map((d) => `import { m${d} } from '${relImport(file, modPath('m', d, '.js'))}';`).join('\n') +
-        `\nexport const m${i} = [${depList.map((d) => `m${d}`).concat(i).join(', ')}];\n`
-    );
-  }
-
-  files.set('entry.js', `import { m0 } from './src/m0/m0.js';\nconsole.log(m0);\n`);
-  writeBench('many-modules', { entries: ['entry.js'] }, files);
-}
-
-// ---------------------------------------------------------------------------
-// code-splitting: several entry points (pages), each lazily importing many
-// routes, which in turn share modules from a common pool. Exercises chunk
-// graph construction, shared chunk extraction and dynamic import handling.
-function codeSplitting({ pages = 5, routesPerPage = 40, shared = 1000, routeDepth = 10 } = {}) {
+// code-splitting: a multi-page app with lazily loaded routes. Exercises chunk
+// graph construction, shared chunk extraction and dynamic import handling, and
+// is shaped so that the load simulation (scripts/simulate.mjs) is meaningful:
+//
+//   - pages (entries) are app sections, each with a few feature areas of routes
+//   - modules come in tiers with realistic sharing: app-wide core (design system,
+//     utils), common modules used across pages, feature modules shared within one
+//     area, and route-private modules. Picks within a tier are Zipf-weighted, so
+//     some modules are hot and most are used by a few routes
+//   - module sizes are log-normal (median ~2.5 KB, long tail)
+//   - some feature areas use real npm libraries (lodash-es, date-fns, rxjs)
+//   - some routes render a heavy, lazily loaded widget shared with other routes
+//     (a second, nested waterfall step), and some have an on-demand details view
+//     that isn't loaded during navigation
+function codeSplitting({
+  pages = 5,
+  areasPerPage = 3,
+  routesPerArea = 12,
+  core = 40,
+  common = 150,
+  featuresPerArea = 40,
+  widgets = 3,
+  modulesPerWidget = 15,
+} = {}) {
   const random = rng(3);
+  const g = codeGen(random);
   const files = new Map();
+  const exportsOf = new Map(); // file -> exported function name
 
-  // Shared module pool. Each shared module imports up to 2 lower-index shared modules.
-  for (let i = 0; i < shared; i++) {
-    const file = modPath('shared', i, '.js');
-    const deps = [];
-    for (let k = 0; k < 2 && i > 0; k++) deps.push(Math.floor(random() * i));
-    const uniq = [...new Set(deps)];
-    files.set(
-      file,
-      uniq.map((d) => `import { shared${d} } from '${relImport(file, modPath('shared', d, '.js'))}';`).join('\n') +
-        `\nexport function shared${i}(x) { return x + ${i} + [${uniq.map((d) => `shared${d}`).join(', ')}].length; }\n`
-    );
+  const VENDOR = {
+    'lodash-es': { prefix: 'lo', names: ['debounce', 'groupBy', 'sortBy', 'uniqBy', 'chunk', 'merge', 'cloneDeep', 'throttle', 'pick', 'omit', 'isEqual', 'orderBy', 'keyBy', 'partition', 'zip'] },
+    'date-fns': { prefix: 'df', names: ['format', 'addDays', 'differenceInCalendarDays', 'parseISO', 'startOfWeek', 'endOfMonth', 'isAfter', 'subMonths', 'formatDistance', 'eachDayOfInterval'] },
+    rxjs: { prefix: 'rx', names: ['fromEvent', 'map', 'filter', 'debounceTime', 'switchMap', 'merge', 'BehaviorSubject', 'combineLatest'] },
+  };
+  const vendorImport = (pkg, count) => {
+    const { prefix, names } = VENDOR[pkg];
+    const chosen = zipf(random, names.length, 0.8)(count).map((i) => names[i]);
+    return { from: pkg, names: chosen.map((name) => ({ name, alias: prefix + g.cap(name) })) };
+  };
+
+  // Defines a module whose dependencies are already defined.
+  function define(file, { deps = [], vendor = [], median = 15, sigma = 0.8, call, exportName } = {}) {
+    exportName ??= g.local();
+    exportsOf.set(file, exportName);
+    const imports = [
+      ...vendor,
+      ...[...new Set(deps)].filter((d) => d !== file).map((d) => ({ from: relImport(file, d), names: [{ name: exportsOf.get(d) }] })),
+    ];
+    files.set(file, g.module({ exportName, imports, statementCount: g.logNormal(median, sigma, 400), call: call?.(file) }));
+    return file;
+  }
+  const maybe = (p, fn) => (random() < p ? fn() : []);
+
+  // App-wide core modules: design system and utilities. Low indices are hottest.
+  const coreFiles = [];
+  const pickCore = zipf(random, core);
+  for (let i = 0; i < core; i++) {
+    const deps = i > 0 ? zipf(random, i)(g.int(0, 2)).map((d) => coreFiles[d]) : [];
+    coreFiles.push(define(`src/core/m${i}.js`, { deps, vendor: maybe(0.25, () => [vendorImport('lodash-es', g.int(1, 3))]) }));
+  }
+
+  // Common modules shared across pages.
+  const commonFiles = [];
+  const pickCommon = zipf(random, common);
+  for (let i = 0; i < common; i++) {
+    const deps = [...pickCore(g.int(1, 2)).map((d) => coreFiles[d]), ...(i > 0 ? zipf(random, i)(g.int(0, 1)).map((d) => commonFiles[d]) : [])];
+    commonFiles.push(define(`src/common/${Math.floor(i / 50)}/m${i}.js`, { deps, vendor: maybe(0.1, () => [vendorImport('lodash-es', g.int(1, 2))]) }));
+  }
+
+  // Heavy widgets (e.g. a chart or rich text editor), loaded lazily by some routes.
+  const widgetFiles = [];
+  for (let w = 0; w < widgets; w++) {
+    const internal = [];
+    for (let i = 0; i < modulesPerWidget; i++) {
+      const deps = i > 0 ? zipf(random, i)(g.int(1, 3)).map((d) => internal[d]) : [];
+      internal.push(define(`src/widgets/widget${w}/m${i}.js`, { deps, median: 50, vendor: maybe(0.3, () => [vendorImport('lodash-es', g.int(2, 5))]) }));
+    }
+    const index = `src/widgets/widget${w}/index.js`;
+    define(index, { deps: [...internal, ...pickCore(2).map((d) => coreFiles[d])], median: 10 });
+    files.set(index, files.get(index) + `\nexport default ${exportsOf.get(index)};\n`);
+    widgetFiles.push(index);
   }
 
   let routeId = 0;
+  let areaId = 0;
   const routes = {};
   for (let p = 0; p < pages; p++) {
+    const page = `page${p}.js`;
+    routes[page] = [];
     const routeImports = [];
-    routes[`page${p}.js`] = [];
-    for (let r = 0; r < routesPerPage; r++) {
-      const id = routeId++;
-      // Each route is a small chain of private modules plus several shared ones.
-      for (let d = 0; d < routeDepth; d++) {
-        const file = `src/routes/route${id}/part${d}.js`;
-        const next = d + 1 < routeDepth ? `import { part${d + 1} } from './part${d + 1}.js';\n` : '';
-        const sharedDeps = [...new Set(Array.from({ length: 3 }, () => Math.floor(random() * shared)))];
-        files.set(
-          file,
-          next +
-            sharedDeps.map((s) => `import { shared${s} } from '${relImport(file, modPath('shared', s, '.js'))}';`).join('\n') +
-            `\nexport function part${d}(x) { return ${d + 1 < routeDepth ? `part${d + 1}(x) + ` : ''}${sharedDeps.map((s) => `shared${s}(x)`).join(' + ')}; }\n`
-        );
+    for (let a = 0; a < areasPerPage; a++, areaId++) {
+      // Feature modules for this area; some areas lean on a particular library.
+      const lib = ['lodash-es', 'date-fns', null, 'rxjs', null][areaId % 5];
+      const featureFiles = [];
+      const pickFeature = zipf(random, featuresPerArea);
+      for (let i = 0; i < featuresPerArea; i++) {
+        const deps = [
+          ...(i > 0 ? zipf(random, i)(g.int(0, 2)).map((d) => featureFiles[d]) : []),
+          ...pickCore(1).map((d) => coreFiles[d]),
+          ...maybe(0.4, () => pickCommon(1).map((d) => commonFiles[d])),
+        ];
+        const vendor = lib ? maybe(0.35, () => [vendorImport(lib, g.int(1, 3))]) : [];
+        featureFiles.push(define(`src/features/area${areaId}/m${i}.js`, { deps, vendor }));
       }
-      // Some routes lazily load a nested sub-route, producing multi-level async chunks.
-      const nested = random() < 0.3 ? `\nexport const loadDetails = () => import('../route${id}/details.js');` : '';
-      if (nested) {
-        const s = Math.floor(random() * shared);
+
+      for (let r = 0; r < routesPerArea; r++) {
+        const id = routeId++;
+        const dir = `src/routes/route${id}`;
+        // A chain of route-private modules (page component, sub-components, hooks).
+        const chain = [];
+        for (let d = g.int(2, 8) - 1; d >= 0; d--) {
+          const deps = [
+            ...chain.slice(-1),
+            ...pickFeature(g.int(2, 4)).map((f) => featureFiles[f]),
+            ...maybe(0.6, () => pickCommon(1).map((c) => commonFiles[c])),
+            ...maybe(0.3, () => pickCore(1).map((c) => coreFiles[c])),
+          ];
+          chain.push(define(`${dir}/part${d}.js`, { deps }));
+        }
+        const top = chain.at(-1);
+
+        // On-demand details view: lazily loaded on interaction, not during navigation.
+        let extra = '';
+        if (random() < 0.3) {
+          define(`${dir}/details.js`, { deps: pickFeature(g.int(1, 3)).map((f) => featureFiles[f]) });
+          extra += `\nexport const loadDetails = () => import('./details.js');\n`;
+        }
+        // Heavy widget rendered by the route: a second, nested request.
+        const widget = random() < 0.15 ? widgetFiles[Math.floor(random() * widgetFiles.length)] : null;
+
+        const index = `${dir}/index.js`;
+        define(index, { deps: [top, ...pickCore(g.int(1, 2)).map((c) => coreFiles[c])], median: 6 });
+        const name = exportsOf.get(index);
         files.set(
-          `src/routes/route${id}/details.js`,
-          `import { shared${s} } from '${relImport(`src/routes/route${id}/details.js`, modPath('shared', s, '.js'))}';\nexport default function details(x) { return shared${s}(x) * 2; }\n`
+          index,
+          files.get(index) +
+            extra +
+            (widget
+              ? `\nexport default async function render(x) {\n  const widget = await import('${relImport(index, widget)}');\n  return ${name}(x) + widget.default(x);\n}\n`
+              : `\nexport default function render(x) {\n  return ${name}(x);\n}\n`)
         );
+
+        routes[page].push(`route${id}`);
+        routeImports.push(`  route${id}: () => import('./${index}'),`);
       }
-      files.set(
-        `src/routes/route${id}/index.js`,
-        `import { part0 } from './part0.js';\nexport default function render(x) { return part0(x); }${nested}\n`
-      );
-      routes[`page${p}.js`].push(`route${id}`);
-      routeImports.push(`  route${id}: () => import('./src/routes/route${id}/index.js'),`);
     }
-    // Each page also statically imports a few shared modules.
-    const pageShared = [...new Set(Array.from({ length: 10 }, () => Math.floor(random() * shared)))];
+
+    // The page shell statically imports the hottest core modules and a few common ones.
+    const shell = [...new Set([...pickCore(8), 0, 1].map((d) => coreFiles[d]))].concat(pickCommon(2).map((d) => commonFiles[d]));
     files.set(
-      `page${p}.js`,
-      pageShared.map((s) => `import { shared${s} } from './${modPath('shared', s, '.js')}';`).join('\n') +
+      page,
+      shell.map((f) => `import { ${exportsOf.get(f)} } from './${f}';`).join('\n') +
         `\n\nconst routes = {\n${routeImports.join('\n')}\n};\n\n` +
-        `console.log(${pageShared.map((s) => `shared${s}(1)`).join(' + ')});\n` +
-        `export async function navigate(name) { const mod = await routes[name](); return mod.default(1); }\n` +
+        `console.log(${shell.map((f) => `${exportsOf.get(f)}(1)`).join(' + ')});\n` +
+        `export async function navigate(name) {\n  const mod = await routes[name]();\n  return mod.default(1);\n}\n` +
         `window.navigate = navigate;\n`
     );
   }
@@ -283,7 +363,7 @@ function codeSplitting({ pages = 5, routesPerPage = 40, shared = 1000, routeDept
   writeBench('code-splitting', { entries: Object.keys(routes), routes }, files);
 }
 
-const generators = { 'react-tsx': reactTsx, 'many-modules': manyModules, 'code-splitting': codeSplitting };
+const generators = { 'code-splitting': codeSplitting };
 const names = process.argv.slice(2);
 for (const name of names.length ? names : Object.keys(generators)) {
   if (!generators[name]) {

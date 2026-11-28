@@ -32,8 +32,6 @@ const bin = (name) => path.join(root, 'node_modules', '.bin', name);
 
 const BENCHES = [
   'three',
-  'react-tsx',
-  'many-modules',
   'barrel',
   'code-splitting',
   'react-1000',

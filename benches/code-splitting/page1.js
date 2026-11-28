@@ -1,15 +1,19 @@
-import { shared582 } from './src/shared5/shared582.js';
-import { shared351 } from './src/shared3/shared351.js';
-import { shared119 } from './src/shared1/shared119.js';
-import { shared702 } from './src/shared7/shared702.js';
-import { shared579 } from './src/shared5/shared579.js';
-import { shared20 } from './src/shared0/shared20.js';
-import { shared928 } from './src/shared9/shared928.js';
-import { shared605 } from './src/shared6/shared605.js';
-import { shared947 } from './src/shared9/shared947.js';
-import { shared661 } from './src/shared6/shared661.js';
+import { auditLimit0 } from './src/core/m0.js';
+import { cursorToken87 } from './src/core/m5.js';
+import { expandFeature24 } from './src/core/m2.js';
+import { sizeCell8 } from './src/core/m1.js';
+import { numberInput601 } from './src/core/m39.js';
+import { paymentParent557 } from './src/core/m36.js';
+import { countComment139 } from './src/core/m9.js';
+import { eventLookup291 } from './src/core/m17.js';
+import { buttonUpdate653 } from './src/common/0/m3.js';
+import { periodRange1181 } from './src/common/0/m42.js';
 
 const routes = {
+  route36: () => import('./src/routes/route36/index.js'),
+  route37: () => import('./src/routes/route37/index.js'),
+  route38: () => import('./src/routes/route38/index.js'),
+  route39: () => import('./src/routes/route39/index.js'),
   route40: () => import('./src/routes/route40/index.js'),
   route41: () => import('./src/routes/route41/index.js'),
   route42: () => import('./src/routes/route42/index.js'),
@@ -42,16 +46,11 @@ const routes = {
   route69: () => import('./src/routes/route69/index.js'),
   route70: () => import('./src/routes/route70/index.js'),
   route71: () => import('./src/routes/route71/index.js'),
-  route72: () => import('./src/routes/route72/index.js'),
-  route73: () => import('./src/routes/route73/index.js'),
-  route74: () => import('./src/routes/route74/index.js'),
-  route75: () => import('./src/routes/route75/index.js'),
-  route76: () => import('./src/routes/route76/index.js'),
-  route77: () => import('./src/routes/route77/index.js'),
-  route78: () => import('./src/routes/route78/index.js'),
-  route79: () => import('./src/routes/route79/index.js'),
 };
 
-console.log(shared582(1) + shared351(1) + shared119(1) + shared702(1) + shared579(1) + shared20(1) + shared928(1) + shared605(1) + shared947(1) + shared661(1));
-export async function navigate(name) { const mod = await routes[name](); return mod.default(1); }
+console.log(auditLimit0(1) + cursorToken87(1) + expandFeature24(1) + sizeCell8(1) + numberInput601(1) + paymentParent557(1) + countComment139(1) + eventLookup291(1) + buttonUpdate653(1) + periodRange1181(1));
+export async function navigate(name) {
+  const mod = await routes[name]();
+  return mod.default(1);
+}
 window.navigate = navigate;

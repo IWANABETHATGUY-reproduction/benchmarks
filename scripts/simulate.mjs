@@ -75,17 +75,33 @@ function createPage() {
   let phase = 0;
   const modules = new Map(); // url -> Promise<vm.Module>
   let current = null; // url of the classic script being evaluated synchronously
+  const executed = new Set(); // classic scripts already run
+
+  // Depth of the deepest code that has run in the current phase. Anything
+  // requested afterwards (e.g. an import() in a route's render function, called
+  // after its chunk loaded) is at least one round trip deeper, even when the
+  // request can't be attributed to a specific parent script.
+  let floor = { phase, depth: 0 };
+  const ran = (depth) => {
+    if (floor.phase !== phase) floor = { phase, depth: 0 };
+    floor.depth = Math.max(floor.depth, depth);
+  };
 
   function fetchFile(url, parent) {
     if (fetched.has(url)) return false;
     const p = parent && fetched.get(parent);
-    fetched.set(url, { phase, depth: p && p.phase === phase ? p.depth + 1 : 1 });
+    const fromParent = p && p.phase === phase ? p.depth + 1 : 1;
+    const fromFloor = floor.phase === phase ? floor.depth + 1 : 1;
+    fetched.set(url, { phase, depth: Math.max(fromParent, fromFloor) });
     return true;
   }
 
   const noop = () => {};
   const head = {
     appendChild(el) {
+      // The request starts now; the script runs once it has "loaded". Recording
+      // it here keeps scripts appended together at the same depth.
+      if (el.tagName === 'SCRIPT' && el.src && el.type !== 'module') fetchFile(new URL(el.src, BASE).href, el._parent);
       queueMicrotask(() => load(el));
       return el;
     },
@@ -137,6 +153,8 @@ function createPage() {
         const mod = await getModule(url, referrer);
         if (mod.status === 'unlinked') await mod.link(linker);
         await mod.evaluate();
+        // The module graph has been fetched and run.
+        ran(Math.max(0, ...[...fetched.values()].filter((f) => f.phase === phase).map((f) => f.depth)));
         return mod;
       })());
     }
@@ -159,7 +177,10 @@ function createPage() {
   }
 
   function runClassic(url, parent) {
-    if (!fetchFile(url, parent)) return;
+    fetchFile(url, parent);
+    if (executed.has(url)) return;
+    executed.add(url);
+    ran(fetched.get(url).depth);
     const source = fs.readFileSync(fileOf(url), 'utf8');
     const script = new vm.Script(source, {
       filename: url,
