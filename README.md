@@ -15,10 +15,15 @@ Additional benchmarks:
 - `code-splitting`: Multiple entries with many dynamically imported routes. Total size highlights different tradeoffs bundlers make between initial load, subsequent route navigation, and HTTP requests.
 - `barrel`: Imports a handful of names from libraries with very large barrel files.
 
+Configuration:
+
+- All benchmarks test production bundling (as close to default settings as possible) with source maps enabled.
+- Process startup time is included. This advantages fully native tools but is a reflection of real-world user experience.
+
 ## Running
 
 0. Install [hyperfine](https://github.com/sharkdp/hyperfine) (`brew install hyperfine`)
-1. Install dependencyes with `npm install`
+1. Install dependencies with `npm install`
 2. Run `node scripts/run.mjs`. Use the `--bench` option to run a specific benchmark.
 
 ## Results
@@ -26,3 +31,5 @@ Additional benchmarks:
 See the `charts` folder.
 
 ![react-10000 benchmark](charts/react-10000.svg)
+
+Benchmark machine: Apple M5 Ultra Mac Studio, 30 cores, 96 GB RAM
