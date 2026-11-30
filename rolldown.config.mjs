@@ -3,8 +3,8 @@ import { config, entries, outDir, platform, tsconfig } from './bench.config.mjs'
 
 export default defineConfig({
   input: entries,
-  // Rolldown no longer bundles CSS; leave CSS imports in place.
-  external: [/\.css$/],
+  // Rolldown no longer bundles CSS or emits assets; leave those imports in place.
+  external: [/\.css$/, /\.svg$/],
   platform,
   tsconfig,
   shimMissingExports: !!config.tolerantTypeReexports,

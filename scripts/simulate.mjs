@@ -3,7 +3,9 @@
 //
 // Usage: node --experimental-vm-modules scripts/simulate.mjs <bench> <outDir>
 // Prints JSON to stdout. Requires benches/<bench>/bench.json to have a `routes`
-// map of { entryFile: [routeName, ...] }; each entry must set window.navigate.
+// map of { entryFile: [routeName, ...] }; each entry must set window.navigate,
+// and may set window.ready to a promise for work done on startup (e.g. loading
+// the initial route), which counts towards the initial load.
 //
 // Each page is run in a fresh vm context with just enough of a DOM for the
 // bundlers' chunk loaders (script tags, <link rel=preload>, import()). Every file
@@ -105,6 +107,9 @@ function createPage() {
       queueMicrotask(() => load(el));
       return el;
     },
+    insertBefore(el) {
+      return head.appendChild(el);
+    },
     removeChild: noop,
   };
   const makeEl = (tagName) => {
@@ -112,9 +117,19 @@ function createPage() {
     const el = {
       tagName: tagName.toUpperCase(),
       setAttribute: (k, v) => (attrs[k] = String(v)),
+      removeAttribute: (k) => delete attrs[k],
+      hasAttribute: (k) => k in attrs,
       getAttribute: (k) => attrs[k] ?? (k === 'src' ? el.src : k === 'href' ? el.href : null),
       relList: { contains: (r) => (el.rel || '').split(/\s+/).includes(r), supports: () => true },
       remove: noop,
+      // Libraries feature-detect on elements at load time (e.g. react-dom).
+      style: {},
+      _listeners: {},
+      addEventListener: (type, fn) => (el._listeners[type] ||= []).push(fn),
+      removeEventListener: (type, fn) => (el._listeners[type] = (el._listeners[type] || []).filter((f) => f !== fn)),
+      appendChild: (child) => child,
+      insertBefore: (child) => child,
+      removeChild: (child) => child,
       parentNode: head,
       _parent: current,
     };
@@ -127,6 +142,11 @@ function createPage() {
     currentScript: null,
     baseURI: BASE,
     createElement: makeEl,
+    createElementNS: (ns, tagName) => makeEl(tagName),
+    createTextNode: (text) => ({ nodeType: 3, textContent: text }),
+    addEventListener: noop,
+    removeEventListener: noop,
+    getElementById: () => null,
     getElementsByTagName: () => [],
     querySelectorAll: () => [],
     querySelector: () => null,
@@ -140,6 +160,16 @@ function createPage() {
     clearTimeout,
     queueMicrotask,
     Promise,
+    addEventListener: noop,
+    removeEventListener: noop,
+    // Enough for client-side routers to set up browser history on load.
+    history: { state: null, length: 1, pushState: noop, replaceState: noop, back: noop, forward: noop, go: noop },
+    navigator: { userAgent: 'simulate', language: 'en-US', languages: ['en-US'] },
+    requestAnimationFrame: (fn) => setTimeout(fn, 0).unref(),
+    cancelAnimationFrame: clearTimeout,
+    // Web APIs that libraries use at load time; Node's implementations will do.
+    URL, URLSearchParams, TextEncoder, TextDecoder, AbortController, Event, EventTarget,
+    structuredClone, crypto, performance,
   };
   const context = vm.createContext(sandbox);
   vm.runInContext('globalThis.window = globalThis.self = globalThis;', context);
@@ -204,19 +234,23 @@ function createPage() {
         url = new URL(el.src, BASE).href;
         if (el.type === 'module') await importDynamic(BASE)(url);
         else runClassic(url, parent);
-      } else if (el.tagName === 'LINK' && el.href && /\b(preload|modulepreload|prefetch)\b/.test(el.rel)) {
+      } else if (el.tagName === 'LINK' && el.href && /\b(preload|modulepreload|prefetch|stylesheet)\b/.test(el.rel)) {
         if (!/prefetch/.test(el.rel)) fetchFile(new URL(el.href, BASE).href, parent);
       }
       // Anything the onload handler requests was discovered by this script.
       const prev = current;
       current = url ?? null;
       try {
-        el.onload?.({ type: 'load', target: el });
+        const event = { type: 'load', target: el };
+        el.onload?.(event);
+        for (const fn of el._listeners.load || []) fn(event);
       } finally {
         current = prev;
       }
     } catch (err) {
-      el.onerror?.({ type: 'error', target: el, error: err });
+      const event = { type: 'error', target: el, error: err };
+      el.onerror?.(event);
+      for (const fn of el._listeners.error || []) fn(event);
     }
   }
 
@@ -226,6 +260,8 @@ function createPage() {
       const url = new URL(file, BASE).href;
       if (isModuleSource(fs.readFileSync(fileOf(url), 'utf8'))) await importDynamic(BASE)(url);
       else runClassic(url, null);
+      await settle();
+      await context.window.ready;
       await settle();
     },
     async navigate(route) {

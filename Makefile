@@ -14,7 +14,7 @@ ENTRIES = $(shell node -p "require('./benches/$(BENCH)/bench.json').entries.map(
 PLATFORM = $(shell node -p "require('./benches/$(BENCH)/bench.json').platform || 'browser'")
 OUT := dist/$(BENCH)
 
-.PHONY: bench bench-all chart chart-all generate build build-parcel3 build-parcel3-local build-esbuild build-rolldown build-rspack clean
+.PHONY: bench bench-all chart chart-all generate build build-parcel3 build-parcel3-local build-esbuild build-rolldown build-rspack build-vite clean
 
 bench:
 	node scripts/run.mjs --bench $(BENCH) $(ARGS)
@@ -32,6 +32,7 @@ build: build-parcel3 build-esbuild build-rolldown build-rspack
 
 generate:
 	node scripts/generate.mjs
+	node benches/react-dashboard/generate.mjs
 
 build-parcel3:
 	rm -rf $(OUT)/parcel3
@@ -46,7 +47,7 @@ build-parcel3-local:
 build-esbuild:
 	rm -rf $(OUT)/esbuild
 	time ./node_modules/.bin/esbuild $(ENTRIES) --bundle --minify --sourcemap --platform=$(PLATFORM) \
-		--format=esm --splitting --jsx=automatic --outdir=$(OUT)/esbuild
+		--format=esm --splitting --jsx=automatic --loader:.svg=file --outdir=$(OUT)/esbuild
 	du -h $(OUT)/esbuild/*.js
 
 build-rolldown:
@@ -56,6 +57,10 @@ build-rolldown:
 build-rspack:
 	time ./node_modules/.bin/rspack build -c rspack.config.mjs
 	du -h $(OUT)/rspack/*.js
+
+build-vite:
+	time ./node_modules/.bin/vite build --config vite.config.mjs
+	du -h $(OUT)/vite/*.js
 
 clean:
 	rm -rf dist

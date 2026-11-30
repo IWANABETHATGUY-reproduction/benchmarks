@@ -4,7 +4,7 @@
 //
 // Usage: node scripts/run.mjs [options]
 //   --bench <name>   only run this benchmark (repeatable)
-//   --tool <name>    only run this tool (repeatable)
+//   --tool <name>    only run this tool (repeatable; default: bench.json `tools`, else parcel3/esbuild/rolldown/rspack)
 //   --warmup <n>     untimed runs before timing, to warm the OS file cache (default 1)
 //   --json <file>    also write the full results as JSON
 //   --chart <dir>    also write an SVG chart per benchmark to <dir>/<bench>.svg
@@ -39,22 +39,29 @@ const BENCHES = [
   'react-5000',
   'react-10000',
   'rome',
+  'react-dashboard',
 ];
 
 const PARCEL = process.env.PARCEL || bin('parcel');
 
-// Each tool returns the command for one bench. Rolldown and Rspack read the
+// Each tool returns the command for one bench. Rolldown, Rspack and Vite read the
 // bench from the BENCH env var via bench.config.mjs.
 const TOOLS = {
   parcel3: ({ entries, out }) => [PARCEL, ['build', ...entries, '--dist-dir', out]],
   esbuild: ({ entries, out, config }) => [
     bin('esbuild'),
     [...entries, '--bundle', '--minify', '--sourcemap', `--platform=${config.platform || 'browser'}`,
-      '--format=esm', '--splitting', '--jsx=automatic', `--outdir=${out}`, '--log-level=warning'],
+      '--format=esm', '--splitting', '--jsx=automatic', '--loader:.svg=file', `--outdir=${out}`, '--log-level=warning'],
   ],
   rolldown: () => [bin('rolldown'), ['-c', 'rolldown.config.mjs']],
   rspack: () => [bin('rspack'), ['build', '-c', 'rspack.config.mjs']],
+  // Vite bundles JS with Rolldown but also handles CSS and assets, so benches
+  // that rely on those use it instead of plain Rolldown (bench.json `tools`).
+  vite: () => [bin('vite'), ['build', '--config', 'vite.config.mjs', '--logLevel', 'warn']],
 };
+
+// Tools run when neither --tool nor the bench's bench.json `tools` says otherwise.
+const DEFAULT_TOOLS = ['parcel3', 'esbuild', 'rolldown', 'rspack'];
 
 const { values: opts } = parseArgs({
   options: {
@@ -68,9 +75,9 @@ const { values: opts } = parseArgs({
 });
 
 const benches = opts.bench ?? BENCHES;
-const tools = opts.tool ?? Object.keys(TOOLS);
 const warmup = Math.max(0, Number(opts.warmup));
-for (const t of tools) if (!TOOLS[t]) fail(`Unknown tool "${t}". Available: ${Object.keys(TOOLS).join(', ')}`);
+// benchTools[bench] = tools to run on that bench.
+const benchTools = {};
 for (const b of benches) {
   const benchJson = path.join(root, 'benches', b, 'bench.json');
   // Synthetic benches aren't committed; generate them on first use.
@@ -78,6 +85,15 @@ for (const b of benches) {
     spawnSync(process.execPath, [path.join(root, 'scripts', 'generate.mjs'), b], { stdio: ['ignore', 'inherit', 'ignore'] });
   }
   if (!fs.existsSync(benchJson)) fail(`Missing benches/${b}/bench.json`);
+  // Benches with their own generator (bench.json `generate`) don't commit their
+  // generated sources. Generators are expected to be no-ops when up to date.
+  const { generate, tools } = JSON.parse(fs.readFileSync(benchJson, 'utf8'));
+  benchTools[b] = opts.tool ?? tools ?? DEFAULT_TOOLS;
+  for (const t of benchTools[b]) if (!TOOLS[t]) fail(`Unknown tool "${t}". Available: ${Object.keys(TOOLS).join(', ')}`);
+  if (generate) {
+    const r = spawnSync(process.execPath, [path.join(root, 'benches', b, generate)], { stdio: ['ignore', 'ignore', 'inherit'] });
+    if (r.status !== 0) fail(`benches/${b}/${generate} failed`);
+  }
 }
 if (spawnSync('hyperfine', ['--version']).error) {
   fail('hyperfine is not installed: https://github.com/sharkdp/hyperfine (macOS: brew install hyperfine)');
@@ -181,7 +197,7 @@ for (const bench of benches) {
   results[bench] = {};
   const config = JSON.parse(fs.readFileSync(path.join(root, 'benches', bench, 'bench.json'), 'utf8'));
   const entries = config.entries.map((e) => path.join('benches', bench, e));
-  for (const tool of tools) {
+  for (const tool of benchTools[bench]) {
     const out = path.join('dist', bench, tool);
     const [cmd, args] = TOOLS[tool]({ entries, out, config });
     const command = [cmd, ...args].map(shellQuote).join(' ');
@@ -306,6 +322,7 @@ const simCols = [
 
 const sections = [];
 for (const bench of benches) {
+  const tools = benchTools[bench];
   const items = tools.map((t) => ({ name: t, data: results[bench][t].error ? null : results[bench][t] }));
   sections.push(renderTable(bench, buildCols, items));
   const simTools = tools.filter((t) => results[bench][t].sim);
@@ -319,7 +336,7 @@ console.log(
   `\ntime = hyperfine mean ± standard deviation, wall clock incl. process startup. (Nx) = ratio to the best value in the column. ` +
     `mem = mean peak RSS. Sizes exclude source maps; gzip -9 / brotli q11 per file. ${color ? 'Bold green' : '*'} = best per benchmark.`
 );
-if (benches.some((b) => tools.some((t) => results[b][t].sim))) {
+if (benches.some((b) => benchTools[b].some((t) => results[b][t].sim))) {
   console.log(
     `\nLoad simulation: bytes/requests a browser fetches. initial = cold page load; route navigation = load page, ` +
       `then navigate to one route (averaged over all routes); full session = load page, then visit every route ` +
@@ -331,7 +348,8 @@ if (benches.some((b) => tools.some((t) => results[b][t].sim))) {
 // JSON and chart output
 
 if (opts.json) {
-  const versions = Object.fromEntries(tools.map((t) => [t, toolVersion(t)]));
+  const allTools = [...new Set(benches.flatMap((b) => benchTools[b]))];
+  const versions = Object.fromEntries(allTools.map((t) => [t, toolVersion(t)]));
   const json = {
     date: new Date().toISOString(),
     platform: `${os.platform()} ${os.arch()}`,
@@ -347,7 +365,7 @@ if (opts.json) {
 if (opts.chart) {
   fs.mkdirSync(opts.chart, { recursive: true });
   for (const bench of benches) {
-    const rows = tools
+    const rows = benchTools[bench]
       .filter((t) => !results[bench][t].error)
       .map((t) => {
         const r = results[bench][t];

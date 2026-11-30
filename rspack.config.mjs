@@ -11,10 +11,14 @@ export default {
     tsConfig: tsconfig,
   },
   module: {
-    parser: config.tolerantTypeReexports
-      ? { javascript: { typeReexportsPresence: 'tolerant' } }
-      : undefined,
+    parser: {
+      ...(config.tolerantTypeReexports && { javascript: { typeReexportsPresence: 'tolerant' } }),
+      // `import styles from './x.module.css'` (default export of class names).
+      'css/auto': { namedExports: false },
+    },
     rules: [
+      { test: /\.css$/, type: 'css/auto' },
+      { test: /\.svg$/, type: 'asset/resource' },
       {
         test: /\.[jt]sx?$/,
         exclude: /node_modules/,

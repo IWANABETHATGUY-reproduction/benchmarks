@@ -10,6 +10,10 @@ Forked from [Rolldown's benchmarks](https://github.com/rolldown/benchmarks):
 - `three`: The original esbuild Three.js x 10 benchmark
 - `rome`: based on https://github.com/rome/tools/tree/archived-js, total 1195 typescript files
 
+Forked from [rspack's benchmarks](https://github.com/rspack-contrib/build-tools-performance):
+
+- `react-dashboard`: A synthetic dashboard app with 60 lazy routes, ~24k generated TSX/TS modules, CSS modules, and 37 common libraries (TanStack Router, Zod, Recharts, etc.).
+
 Additional benchmarks:
 
 - `code-splitting`: Multiple entries with many dynamically imported routes. Total size highlights different tradeoffs bundlers make between initial load, subsequent route navigation, and HTTP requests.
