@@ -8,9 +8,14 @@ Run from the repository root:
 
 ```bash
 node scripts/run.mjs --bench react-dashboard
+node scripts/run.mjs --bench react-dashboard --tool rolldown
 # Regenerate sources after manual edits or partial deletion
 node benches/react-dashboard/generate.mjs --force
 ```
+
+Standalone Rolldown compiles the fixture's CSS Modules with Lightning CSS and
+emits one stylesheet. Its `index.html` links that stylesheet. The load simulation
+starts from the JavaScript entry and measures requests initiated by that entry.
 
 `src/generated/` is not committed; `scripts/run.mjs` runs `generate.mjs` before building (a no-op when the
 generated sources are up to date).

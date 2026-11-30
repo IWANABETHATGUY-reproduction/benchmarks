@@ -53,10 +53,12 @@ const TOOLS = {
     [...entries, '--bundle', '--minify', '--sourcemap', `--platform=${config.platform || 'browser'}`,
       '--format=esm', '--splitting', '--jsx=automatic', '--loader:.svg=file', `--outdir=${out}`, '--log-level=warning'],
   ],
-  rolldown: () => [bin('rolldown'), ['-c', 'rolldown.config.mjs']],
+  rolldown: ({ bench }) => [
+    bin('rolldown'),
+    ['-c', bench === 'react-dashboard' ? 'rolldown-dashboard.config.mjs' : 'rolldown.config.mjs'],
+  ],
   rspack: () => [bin('rspack'), ['build', '-c', 'rspack.config.mjs']],
-  // Vite bundles JS with Rolldown but also handles CSS and assets, so benches
-  // that rely on those use it instead of plain Rolldown (bench.json `tools`).
+  // Vite uses Rolldown for JS and adds its own CSS and asset pipeline.
   vite: () => [bin('vite'), ['build', '--config', 'vite.config.mjs', '--logLevel', 'warn']],
 };
 
@@ -199,7 +201,7 @@ for (const bench of benches) {
   const entries = config.entries.map((e) => path.join('benches', bench, e));
   for (const tool of benchTools[bench]) {
     const out = path.join('dist', bench, tool);
-    const [cmd, args] = TOOLS[tool]({ entries, out, config });
+    const [cmd, args] = TOOLS[tool]({ bench, entries, out, config });
     const command = [cmd, ...args].map(shellQuote).join(' ');
     const jsonFile = path.join(tmpDir, `${bench}-${tool}.json`);
     console.error(`\n\x1b[1m${bench} / ${tool}\x1b[0m`);

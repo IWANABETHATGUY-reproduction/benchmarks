@@ -13,6 +13,7 @@ ARGS ?=
 ENTRIES = $(shell node -p "require('./benches/$(BENCH)/bench.json').entries.map(e => 'benches/$(BENCH)/' + e).join(' ')")
 PLATFORM = $(shell node -p "require('./benches/$(BENCH)/bench.json').platform || 'browser'")
 OUT := dist/$(BENCH)
+ROLLDOWN_CONFIG = $(if $(filter react-dashboard,$(BENCH)),rolldown-dashboard.config.mjs,rolldown.config.mjs)
 
 .PHONY: bench bench-all chart chart-all generate build build-parcel3 build-parcel3-local build-esbuild build-rolldown build-rspack build-vite clean
 
@@ -51,7 +52,7 @@ build-esbuild:
 	du -h $(OUT)/esbuild/*.js
 
 build-rolldown:
-	time ./node_modules/.bin/rolldown -c rolldown.config.mjs
+	time ./node_modules/.bin/rolldown -c $(ROLLDOWN_CONFIG)
 	du -h $(OUT)/rolldown/*.js
 
 build-rspack:
